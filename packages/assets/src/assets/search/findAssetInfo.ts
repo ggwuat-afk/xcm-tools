@@ -16,6 +16,10 @@ export const findAssetInfoImpl = <TCustomChain extends string = never>(
     return null
   }
 
+  if (currency === null || currency === undefined || typeof currency !== 'object') {
+    return null
+  }
+
   const otherAssets = getOtherAssetsImpl(chain, ctx)
   const nativeAssets = getNativeAssetsImpl(chain, ctx)
 
