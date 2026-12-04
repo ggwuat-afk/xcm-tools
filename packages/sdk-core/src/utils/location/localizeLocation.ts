@@ -46,6 +46,23 @@ const localizeLocationInner = <TCustomChain extends string = never>(
     ? Object.keys(locationConsensus)[0]?.toLowerCase()
     : undefined
 
+  // For Ethereum-family external chains the GlobalConsensus key is always
+  // 'Ethereum', but the actual network is distinguished by `chainId`
+  // (1 = mainnet, 11155111 = Sepolia testnet). Keep these in sync so that
+  // testnet assets are not falsely collapsed onto mainnet (and vice versa).
+  const ETHEREUM_CHAIN_IDS: Record<string, number> = {
+    ethereum: 1,
+    ethereumtestnet: 11155111
+  }
+  const locationEthereumConsensus =
+    locationConsensus && 'Ethereum' in locationConsensus
+      ? (locationConsensus.Ethereum as { chainId?: unknown } | null)
+      : undefined
+  const locationChainId =
+    locationEthereumConsensus && typeof locationEthereumConsensus === 'object' && locationEthereumConsensus !== null
+      ? Number(locationEthereumConsensus.chainId)
+      : undefined
+
   const ecosystemDiffers = targetRelay && originRelay && originRelay !== targetRelay
 
   const junctions = location.interior === 'Here' ? [] : flattenJunctions(location.interior)
@@ -53,8 +70,18 @@ const localizeLocationInner = <TCustomChain extends string = never>(
 
   const isLocationOnTargetRelay = targetRelay !== undefined && locationRelay === targetRelay
 
-  // Check if target is an external chain and location's GlobalConsensus matches it
-  const isLocationOnTargetExternal = isExternalChain(chain) && locationRelay === chain.toLowerCase()
+  // Check if target is an external chain and location's GlobalConsensus matches it.
+  // For Ethereum-family chains the consensus key is always 'ethereum', so we
+  // also compare chainId to avoid collapsing testnet onto mainnet.
+  const isEthereumFamily =
+    chain.toLowerCase() === 'ethereum' || chain.toLowerCase() === 'ethereumtestnet'
+  const isLocationOnTargetExternal = isExternalChain(chain) &&
+    (isEthereumFamily
+      ? locationRelay === 'ethereum' &&
+        (locationChainId === undefined
+          ? ETHEREUM_CHAIN_IDS[chain.toLowerCase()] === 1
+          : locationChainId === ETHEREUM_CHAIN_IDS[chain.toLowerCase()])
+      : locationRelay === chain.toLowerCase())
 
   const isConsensusAnchored = junctions.findIndex(junction => 'GlobalConsensus' in junction) === 0
 

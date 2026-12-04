@@ -504,5 +504,72 @@ describe('localizeLocation', () => {
 
       expect(result).toEqual(input)
     })
+
+    it('should remove GlobalConsensus and set parents to 0 when localizing for external chain EthereumTestnet', () => {
+      const input: TLocation = {
+        parents: Parents.TWO,
+        interior: {
+          X2: [
+            {
+              GlobalConsensus: {
+                Ethereum: {
+                  chainId: 11155111
+                }
+              }
+            },
+            {
+              AccountKey20: {
+                network: null,
+                key: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
+              }
+            }
+          ]
+        }
+      }
+
+      const result = localizeLocation('EthereumTestnet', input, 'AssetHubPolkadot')
+
+      expect(result).toEqual({
+        parents: Parents.ZERO,
+        interior: {
+          X1: [
+            {
+              AccountKey20: {
+                network: null,
+                key: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
+              }
+            }
+          ]
+        }
+      })
+    })
+
+    it('should NOT collapse a Sepolia asset when localizing for Ethereum mainnet', () => {
+      const input: TLocation = {
+        parents: Parents.TWO,
+        interior: {
+          X2: [
+            {
+              GlobalConsensus: {
+                Ethereum: {
+                  chainId: 11155111
+                }
+              }
+            },
+            {
+              AccountKey20: {
+                network: null,
+                key: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
+              }
+            }
+          ]
+        }
+      }
+
+      const result = localizeLocation('Ethereum', input)
+
+      // GlobalConsensus must be preserved (not removed) and parents unchanged
+      expect(result).toEqual(input)
+    })
   })
 })
